@@ -19,6 +19,7 @@ protocol CaptureDevice: NSObject {
     var iso: Float { get }
     var minAvailableVideoZoomFactor: CGFloat { get }
     var maxAvailableVideoZoomFactor: CGFloat { get }
+    var virtualDeviceSwitchOverVideoZoomFactors: [NSNumber] { get }
     var minExposureDuration: CMTime { get }
     var maxExposureDuration: CMTime { get }
     var minISO: Float { get }
@@ -59,8 +60,20 @@ protocol CaptureDevice: NSObject {
 // MARK: Set Zoom Factor
 extension CaptureDevice {
     func setZoomFactor(_ factor: CGFloat) {
-        let factor = max(min(factor, min(maxAvailableVideoZoomFactor, 5)), minAvailableVideoZoomFactor)
+        // PATCHED (Utiligize): the 5x cap is expressed in display terms; on virtual devices the raw
+        // videoZoomFactor is multiplied by the wide lens switch-over factor, so scale the cap too.
+        let factor = max(min(factor, min(maxAvailableVideoZoomFactor, 5 * wideLensZoomFactor)), minAvailableVideoZoomFactor)
         videoZoomFactor = factor
+    }
+}
+
+// MARK: Display Zoom Helpers
+// PATCHED (Utiligize): on virtual devices videoZoomFactor 1.0 is the ultra-wide lens; the wide (1x)
+// lens engages at the first switch-over factor. On plain devices the multiplier is 1.0.
+extension CaptureDevice {
+    var wideLensZoomFactor: CGFloat {
+        guard let firstSwitchOver = virtualDeviceSwitchOverVideoZoomFactors.first else { return 1 }
+        return CGFloat(truncating: firstSwitchOver)
     }
 }
 

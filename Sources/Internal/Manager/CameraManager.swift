@@ -117,7 +117,9 @@ private extension CameraManager {
         device.setExposureMode(attributes.cameraExposure.mode, duration: attributes.cameraExposure.duration, iso: attributes.cameraExposure.iso)
         device.setExposureTargetBias(attributes.cameraExposure.targetBias)
         device.setFrameRate(attributes.frameRate)
-        device.setZoomFactor(attributes.zoomFactor)
+        // PATCHED (Utiligize): the initial zoom factor is interpreted in display terms (1.0 == wide lens).
+        // On virtual devices the raw factor is scaled so the camera opens on the wide lens, not the ultra-wide.
+        device.setZoomFactor(attributes.zoomFactor * device.wideLensZoomFactor)
         device.setLightMode(attributes.lightMode)
         device.hdrMode = attributes.hdrMode
         device.unlockForConfiguration()
