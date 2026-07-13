@@ -35,6 +35,10 @@ import AVKit
     private(set) var motionManager: CameraManagerMotionManager = .init()
     private(set) var notificationCenterManager: CameraManagerNotificationCenter = .init()
 
+    // PATCHED (Utiligize): tracks whether the initial display-terms zoom factor has been
+    // converted to a raw factor; after that, attributes.zoomFactor always holds raw values.
+    private var hasAppliedInitialZoomFactor: Bool = false
+
     // MARK: Initializer
     init<CS: CaptureSession, CDI: CaptureDeviceInput>(captureSession: CS, captureDeviceInputType: CDI.Type) {
         self.captureSession = captureSession
@@ -117,9 +121,16 @@ private extension CameraManager {
         device.setExposureMode(attributes.cameraExposure.mode, duration: attributes.cameraExposure.duration, iso: attributes.cameraExposure.iso)
         device.setExposureTargetBias(attributes.cameraExposure.targetBias)
         device.setFrameRate(attributes.frameRate)
-        // PATCHED (Utiligize): the initial zoom factor is interpreted in display terms (1.0 == wide lens).
-        // On virtual devices the raw factor is scaled so the camera opens on the wide lens, not the ultra-wide.
-        device.setZoomFactor(attributes.zoomFactor * device.wideLensZoomFactor)
+        // PATCHED (Utiligize): the initial zoom factor is interpreted in display terms (1.0 == wide lens)
+        // and is scaled so the camera opens on the wide lens, not the ultra-wide. After the first session
+        // start, attributes.zoomFactor holds raw factors (resetAttributes, setCameraZoomFactor), so
+        // re-running setup — e.g. when the camera screen reappears after a retake — must not scale again.
+        if hasAppliedInitialZoomFactor {
+            device.setZoomFactor(attributes.zoomFactor)
+        } else {
+            device.setZoomFactor(attributes.zoomFactor * device.wideLensZoomFactor)
+            hasAppliedInitialZoomFactor = true
+        }
         device.setLightMode(attributes.lightMode)
         device.hdrMode = attributes.hdrMode
         device.unlockForConfiguration()
