@@ -186,7 +186,7 @@ extension CameraManager {
 
         await cameraMetalView.beginCameraFlipAnimation()
         try changeCameraInput(position)
-        resetAttributesWhenChangingCamera(position)
+        try resetAttributesWhenChangingCamera(position)
         await cameraMetalView.finishCameraFlipAnimation()
     }
 }
@@ -195,7 +195,14 @@ private extension CameraManager {
         if let input = getCameraInput() { captureSession.remove(input: input) }
         try captureSession.add(input: getCameraInput(position))
     }
-    func resetAttributesWhenChangingCamera(_ position: CameraPosition) {
+    func resetAttributesWhenChangingCamera(_ position: CameraPosition) throws {
+        // PATCHED (Utiligize): a freshly attached device's raw zoomFactor defaults to 1.0, which on
+        // a virtual back-camera device is the ultra-wide lens (0.5x display), not the wide lens. Apply
+        // the same display-to-raw scaling as the initial session start so flipping cameras re-opens
+        // on 1x instead of silently landing on the ultra-wide lens.
+        if let device = getCameraInput(position)?.device {
+            try setDeviceZoomFactor(device.wideLensZoomFactor, device)
+        }
         resetAttributes(device: getCameraInput(position)?.device)
         attributes.cameraPosition = position
     }
