@@ -60,9 +60,10 @@ protocol CaptureDevice: NSObject {
 // MARK: Set Zoom Factor
 extension CaptureDevice {
     func setZoomFactor(_ factor: CGFloat) {
-        // PATCHED (Utiligize): the 5x cap is expressed in display terms; on virtual devices the raw
-        // videoZoomFactor is multiplied by the wide lens switch-over factor, so scale the cap too.
-        let factor = max(min(factor, min(maxAvailableVideoZoomFactor, 5 * wideLensZoomFactor)), minAvailableVideoZoomFactor)
+        // PATCHED (Utiligize): cap digital zoom at 5x past the highest *optical* lens (matches the
+        // native Camera app, e.g. 25x total on a device with a 5x tele lens), not 5x past the wide
+        // lens — the latter left zero digital zoom room once the tele lens engaged.
+        let factor = max(min(factor, min(maxAvailableVideoZoomFactor, 5 * highestOpticalZoomFactor)), minAvailableVideoZoomFactor)
         videoZoomFactor = factor
     }
 }
@@ -74,6 +75,13 @@ extension CaptureDevice {
     var wideLensZoomFactor: CGFloat {
         guard let firstSwitchOver = virtualDeviceSwitchOverVideoZoomFactors.first else { return 1 }
         return CGFloat(truncating: firstSwitchOver)
+    }
+
+    /// Raw zoom factor at which the most telephoto physical lens engages (the wide lens itself on
+    /// devices with no tele lens).
+    var highestOpticalZoomFactor: CGFloat {
+        guard let lastSwitchOver = virtualDeviceSwitchOverVideoZoomFactors.last else { return 1 }
+        return CGFloat(truncating: lastSwitchOver)
     }
 }
 

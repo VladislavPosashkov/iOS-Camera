@@ -27,7 +27,7 @@ public extension MCameraScreen {
     var displayZoomFactorRange: ClosedRange<CGFloat> {
         guard let device = cameraManager.getCameraInput()?.device else { return 1...1 }
         let wideFactor = device.wideLensZoomFactor
-        let upperCap = min(device.maxAvailableVideoZoomFactor, 5 * wideFactor)
+        let upperCap = min(device.maxAvailableVideoZoomFactor, 5 * device.highestOpticalZoomFactor)
         return (device.minAvailableVideoZoomFactor / wideFactor)...(upperCap / wideFactor)
     }
 
