@@ -78,26 +78,8 @@ private extension CameraManagerPhotoOutput {
     func prepareUIImage(_ cgImage: CGImage?) -> UIImage? {
         guard let cgImage else { return nil }
 
-        let frameOrientation = getFixedFrameOrientation()
-        let orientation = UIImage.Orientation(frameOrientation)
+        let orientation = UIImage.Orientation(parent.attributes.frameOrientation)
         let uiImage = UIImage(cgImage: cgImage, scale: 1.0, orientation: orientation)
         return uiImage
-    }
-}
-private extension CameraManagerPhotoOutput {
-    func getFixedFrameOrientation() -> CGImagePropertyOrientation {
-        guard UIDevice.current.orientation != parent.attributes.deviceOrientation.toDeviceOrientation() else { return parent.attributes.frameOrientation }
-
-        return switch (parent.attributes.deviceOrientation, parent.attributes.cameraPosition) {
-            case (.portrait, .front): .left
-            case (.portrait, .back): .right
-            case (.landscapeLeft, .back): .down
-            case (.landscapeRight, .back): .up
-            case (.landscapeLeft, .front) where parent.attributes.mirrorOutput: .up
-            case (.landscapeLeft, .front): .upMirrored
-            case (.landscapeRight, .front) where parent.attributes.mirrorOutput: .down
-            case (.landscapeRight, .front): .downMirrored
-            default: .right
-        }
     }
 }
