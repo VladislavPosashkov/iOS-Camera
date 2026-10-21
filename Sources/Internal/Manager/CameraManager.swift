@@ -97,6 +97,13 @@ private extension CameraManager {
     func startSession() { Task {
         guard let device = getCameraInput()?.device else { return }
 
+        // PATCHED (Utiligize): convert the initial display-terms zoom to a raw factor before the (slow)
+        // session start, otherwise screens reading attributes.zoomFactor show 0.5x until it finishes.
+        if !hasAppliedInitialZoomFactor {
+            attributes.zoomFactor *= device.wideLensZoomFactor
+            hasAppliedInitialZoomFactor = true
+        }
+
         try await startCaptureSession()
         try setupDevice(device)
         resetAttributes(device: device)
