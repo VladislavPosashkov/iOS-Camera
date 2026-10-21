@@ -76,7 +76,7 @@ extension CameraMetalView {
 private extension CameraMetalView {
     func createBlackMatte() -> UIView {
         let view = UIView()
-        view.frame = parent.cameraView.frame
+        view.frame = parent.cameraView.bounds
         view.backgroundColor = .init(resource: .mijickBackgroundPrimary)
         view.alpha = 0
         return view
@@ -118,7 +118,7 @@ private extension CameraMetalView {
         return image
     }
     func insertBlurView(_ snapshot: UIImage?) {
-        let blurView = UIImageView(frame: parent.cameraView.frame)
+        let blurView = UIImageView(frame: parent.cameraView.bounds)
         blurView.image = snapshot
         blurView.contentMode = .scaleAspectFill
         blurView.clipsToBounds = true
