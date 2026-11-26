@@ -12,7 +12,7 @@
 import Foundation
 
 @MainActor class CameraManagerNotificationCenter {
-    private(set) var parent: CameraManager!
+    private(set) weak var parent: CameraManager!
 }
 
 // MARK: Setup
@@ -24,6 +24,8 @@ extension CameraManagerNotificationCenter {
 }
 private extension CameraManagerNotificationCenter {
     @objc func handleSessionWasInterrupted() {
+        // PATCHED (Utiligize): parent is weak (retain cycle leaked every CameraManager with its captured photo); bail out of late callbacks
+        guard let parent else { return }
         parent.attributes.lightMode = .off
         parent.videoOutput.reset()
     }

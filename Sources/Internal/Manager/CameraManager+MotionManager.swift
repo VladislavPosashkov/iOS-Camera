@@ -13,7 +13,7 @@ import CoreMotion
 import AVKit
 
 @MainActor class CameraManagerMotionManager {
-    private(set) var parent: CameraManager!
+    private(set) weak var parent: CameraManager!
     private(set) var manager: CMMotionManager = .init()
 }
 
@@ -27,7 +27,8 @@ extension CameraManagerMotionManager {
 }
 private extension CameraManagerMotionManager {
     func handleAccelerometerUpdates(_ data: CMAccelerometerData?, _ error: Error?) {
-        guard let data, error == nil else { return }
+        // PATCHED (Utiligize): parent is weak (retain cycle leaked every CameraManager with its captured photo); bail out of late callbacks
+        guard parent != nil, let data, error == nil else { return }
 
         let newDeviceOrientation = getDeviceOrientation(data.acceleration)
         updateDeviceOrientation(newDeviceOrientation)
@@ -94,7 +95,8 @@ private extension CameraManagerMotionManager {
         (frontCameraOrientations.contains(parent.attributes.frameOrientation) && frontCameraOrientations.contains(newFrameOrientation))
     }
     func updateFrameOrientation(withAnimation shouldAnimate: Bool, newFrameOrientation: CGImagePropertyOrientation) { Task {
-        await parent.cameraMetalView.beginCameraOrientationAnimation(if: shouldAnimate)
+        await parent?.cameraMetalView.beginCameraOrientationAnimation(if: shouldAnimate)
+        guard let parent else { return }
         parent.attributes.frameOrientation = newFrameOrientation
         parent.cameraMetalView.finishCameraOrientationAnimation(if: shouldAnimate)
     }}

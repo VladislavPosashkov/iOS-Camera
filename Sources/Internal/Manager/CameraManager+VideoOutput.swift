@@ -14,7 +14,7 @@ import SwiftUI
 import MijickTimer
 
 @MainActor class CameraManagerVideoOutput: NSObject {
-    private(set) var parent: CameraManager!
+    private(set) weak var parent: CameraManager!
     private(set) var output: AVCaptureMovieFileOutput = .init()
     private(set) var timer: MTimer = .init(.camera)
     private(set) var recordingTime: MTime = .zero
@@ -82,7 +82,7 @@ private extension CameraManagerVideoOutput {
     func startRecordingTimer() { try? timer
         .publish(every: 1) { [self] in
             recordingTime = $0
-            parent.objectWillChange.send()
+            parent?.objectWillChange.send()
         }
         .start()
     }
@@ -106,11 +106,13 @@ private extension CameraManagerVideoOutput {
 // MARK: Receive Data
 extension CameraManagerVideoOutput: @preconcurrency AVCaptureFileOutputRecordingDelegate {
     func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL, from connections: [AVCaptureConnection], error: (any Error)?) { Task {
-        let videoURL = try await prepareVideo(outputFileURL: outputFileURL, cameraFilters: parent.attributes.cameraFilters)
+        // PATCHED (Utiligize): parent is weak (retain cycle leaked every CameraManager with its captured photo); bail out of late callbacks
+        guard let cameraFilters = parent?.attributes.cameraFilters else { return }
+        let videoURL = try await prepareVideo(outputFileURL: outputFileURL, cameraFilters: cameraFilters)
         let capturedVideo = MCameraMedia(data: videoURL)
 
         await Task.sleep(seconds: Animation.duration)
-        parent.setCapturedMedia(capturedVideo)
+        parent?.setCapturedMedia(capturedVideo)
     }}
 }
 private extension CameraManagerVideoOutput {
